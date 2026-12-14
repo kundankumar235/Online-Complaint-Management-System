@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - CMS Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#f0f4f9] flex items-center justify-center min-h-screen p-4 font-sans">
+  <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 w-full max-w-md">
+    <div class="text-center mb-6">
+      <div class="inline-flex w-12 h-12 bg-[#0d55cf] text-white rounded-xl items-center justify-center font-bold text-xl mb-2">CMS</div>
+      <h2 class="text-2xl font-bold text-gray-800">Login Portal</h2>
+      <p class="text-sm text-gray-500">शिकायत प्रबंधन प्रणाली</p>
+    </div>
+
+    <!-- User / Admin Toggle Buttons -->
+    <div class="flex p-1 mb-5 bg-gray-100 rounded-xl">
+      <button type="button" id="userBtn" onclick="selectRole('user')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-blue-600 shadow-sm transition">
+        Student / User
+      </button>
+      <button type="button" id="adminBtn" onclick="selectRole('admin')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-gray-500 hover:text-gray-700 transition">
+        Admin
+      </button>
+    </div>
+
+    {% if error %}
+      <div class="bg-red-50 text-red-600 text-sm p-3 rounded-xl mb-4 border border-red-200 text-center">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <form action="/login" method="POST" class="space-y-4">
+      <!-- Hidden Role Input -->
+      <input type="hidden" name="role" id="selectedRole" value="user">
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Email ID</label>
+        <input type="email" id="emailInput" name="email" required autocomplete="off" placeholder="user@example.com" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+        <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <button type="submit" id="submitBtn" class="w-full bg-[#0d55cf] hover:bg-blue-700 text-white font-medium py-2.5 rounded-xl transition">
+        Login as User
+      </button>
+    </form>
+
+    <div class="text-center text-xs text-gray-500 mt-6 pt-4 border-t border-gray-100">
+      <p id="registerLinkContainer">नया यूज़र? <a href="/register" class="text-blue-600 font-semibold hover:underline">यहाँ खाता बनाएँ</a></p>
+    </div>
+  </div>
+
+  <script>
+    function selectRole(role) {
+      const roleInput = document.getElementById('selectedRole');
+      const userBtn = document.getElementById('userBtn');
+      const adminBtn = document.getElementById('adminBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      const emailInput = document.getElementById('emailInput');
+      const registerContainer = document.getElementById('registerLinkContainer');
+
+      roleInput.value = role;
+
+      if (role === 'admin') {
+        adminBtn.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-blue-600 shadow-sm transition";
+        userBtn.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-gray-500 hover:text-gray-700 transition";
+        submitBtn.innerText = "Login as Admin";
+        emailInput.placeholder = "admin@cms.com";
+        registerContainer.style.display = "none"; // Admin ke liye registration hide kar dega
+      } else {
+        userBtn.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-blue-600 shadow-sm transition";
+        adminBtn.className = "flex-1 py-2 text-sm font-semibold rounded-lg text-gray-500 hover:text-gray-700 transition";
+        submitBtn.innerText = "Login as User";
+        emailInput.placeholder = "user@example.com";
+        registerContainer.style.display = "block";
+      }
+    }
+  </script>
+</body>
+</html>
