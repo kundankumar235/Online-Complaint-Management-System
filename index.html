@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <title>CMS - Complaint Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-[#f0f4f9] font-sans flex min-h-screen">
+
+  <!-- Left Sidebar -->
+  <aside class="w-64 bg-[#0d55cf] text-white flex flex-col justify-between p-6 shrink-0">
+    <div>
+      <div class="flex items-center space-x-3 mb-8">
+        <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center font-bold text-xl">CMS</div>
+        <span class="text-xl font-bold tracking-wide">PORTAL</span>
+      </div>
+      <nav class="space-y-2">
+        <button id="nav-dashboard" onclick="showSection('all')" class="w-full flex items-center space-x-3 bg-white text-[#0d55cf] px-4 py-3 rounded-xl font-semibold shadow-sm transition">
+          <i class="fa-solid fa-table-columns"></i>
+          <span>Dashboard</span>
+        </button>
+        <button id="nav-complaints" onclick="showSection('complaints')" class="w-full flex items-center space-x-3 text-white/80 hover:bg-white/10 px-4 py-3 rounded-xl font-normal transition">
+          <i class="fa-regular fa-comment-dots"></i>
+          <span>Complaints</span>
+        </button>
+        <button id="nav-reports" onclick="showSection('reports')" class="w-full flex items-center space-x-3 text-white/80 hover:bg-white/10 px-4 py-3 rounded-xl font-normal transition">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Reports</span>
+        </button>
+      </nav>
+    </div>
+    
+    <div>
+      <div class="mb-4">
+  <div class="text-xs text-white/60">CMS System © 2026</div>
+  <div class="text-[11px] text-white/80 mt-0.5">
+    Developed by <span class="font-semibold text-white">Kundan Kumar</span>
+  </div>
+</div>
+      <!-- Logout Button Section -->
+      <div class="p-3 bg-white/10 rounded-xl">
+        <div class="text-xs text-white/80 mb-2 truncate">
+          Logged in as: <b class="text-white">{{ session.get('user_name', 'User') }}</b> ({{ session.get('role', 'user') }})
+        </div>
+        <a href="/logout" class="block text-center w-full bg-red-500 hover:bg-red-600 text-white text-xs font-semibold py-2 px-3 rounded-lg transition shadow-sm">
+          Logout
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-8 overflow-y-auto">
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-800">Overview</h1>
+        <p class="text-sm text-gray-500">शिकायत प्रबंधन प्रणाली डैशबोर्ड</p>
+      </div>
+      <div class="flex items-center space-x-4">
+        {% if session.get('role') != 'admin' %}
+<button type="button" onclick="openAddModal()" class="bg-[#0d55cf] text-white px-5 py-2.5 rounded-xl font-medium shadow hover:bg-blue-700 transition">
+  + Register new complaint
+</button>
+{% endif %}
+      </div>
+    </header>
+
+    <!-- Top Stats Cards -->
+    <div id="reports-section" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-emerald-500">
+        <div class="flex justify-between items-center text-gray-500 text-sm mb-2">
+          <span>Pending (Open)</span>
+          <i class="fa-regular fa-clock text-emerald-500 text-lg"></i>
+        </div>
+        <div class="text-3xl font-extrabold text-gray-800">{{ pending }}</div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-cyan-500">
+        <div class="flex justify-between items-center text-gray-500 text-sm mb-2">
+          <span>In Progress</span>
+          <i class="fa-solid fa-arrows-rotate text-cyan-500 text-lg"></i>
+        </div>
+        <div class="text-3xl font-extrabold text-gray-800">{{ in_progress }}</div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-amber-500">
+        <div class="flex justify-between items-center text-gray-500 text-sm mb-2">
+          <span>Solved (Closed)</span>
+          <i class="fa-solid fa-check-double text-amber-500 text-lg"></i>
+        </div>
+        <div class="text-3xl font-extrabold text-gray-800">{{ solved }}</div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-indigo-500">
+        <div class="flex justify-between items-center text-gray-500 text-sm mb-2">
+          <span>Service Level</span>
+          <i class="fa-regular fa-face-smile text-indigo-500 text-lg"></i>
+        </div>
+        <div class="text-3xl font-extrabold text-gray-800">{{ service_level }}%</div>
+      </div>
+    </div>
+
+    <!-- Recent Complaints Table -->
+    <div id="complaints-section" class="bg-white rounded-2xl shadow-sm p-6">
+      <h2 class="text-lg font-bold text-gray-800 mb-4">Recent Complaints</h2>
+      
+      <!-- Search & Filter Controls -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 my-4">
+        <div class="relative w-full sm:w-72">
+          <input type="text" id="searchInput" oninput="filterTable()" placeholder="Naam ya Complaint dhoondhein..." class="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400 text-xs"></i>
+        </div>
+
+        <div class="flex items-center space-x-3 w-full sm:w-auto justify-end">
+          <div class="flex items-center space-x-2">
+            <label class="text-xs font-semibold text-gray-500">Status:</label>
+            <select id="statusFilter" onchange="filterTable()" class="border border-gray-200 rounded-xl text-sm px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700">
+              <option value="all">All</option>
+              <option value="open">Open</option>
+              <option value="in progress">In Progress</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase">
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Name</th>
+              <th class="py-3 px-4">Category</th>
+              <th class="py-3 px-4">Location</th>
+              <th class="py-3 px-4">View</th>
+              <th class="py-3 px-4">Status</th>
+              {% if session.get('role') == 'admin' %}
+              <th class="py-3 px-4 text-center">Actions</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody id="complaintsTableBody">
+            {% for c in complaints %}
+            <tr class="hover:bg-gray-50 border-b border-gray-100">
+              <td class="py-3 px-4 text-xs text-gray-500">{{ c.created_at }}</td>
+              <td class="py-3 px-4 font-semibold text-gray-800">{{ c.name }}</td>
+              <td class="py-3 px-4 text-sm text-gray-700">{{ c.category }}</td>
+              <td class="py-3 px-4 text-sm text-gray-700">{{ c.location if c.location else '-' }}</td>
+              
+              <!-- View Button -->
+              <td class="py-3 px-4 whitespace-nowrap">
+                <button 
+                  type="button"
+                  onclick="showComplaintModal(event, this)"
+                  class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 font-medium text-xs rounded-lg transition border border-blue-200 shadow-sm cursor-pointer"
+                  data-name="{{ c.name | e }}"
+                  data-category="{{ c.category | e }}"
+                  data-location="{{ (c.location or '-') | e }}"
+                  data-description="{{ (c.description or 'No description provided') | e }}"
+                  data-image="{{ (c.image or '') | e }}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  View
+                </button>
+              </td>
+              
+              <!-- Status Column with Closed Time Display -->
+              <td class="py-3 px-4 status-cell whitespace-nowrap">
+                <div class="flex flex-col items-start gap-1">
+                  {% if c.status == 'Open' %}
+                    <span class="px-3 py-0.5 rounded-full text-xs font-semibold border border-cyan-500 text-cyan-600 bg-cyan-50">Open</span>
+                  {% elif c.status == 'In Progress' %}
+                    <span class="px-3 py-0.5 rounded-full text-xs font-semibold border border-amber-500 text-amber-600 bg-amber-50">In Progress</span>
+                  {% else %}
+                    <span class="px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white">Closed</span>
+                    {% if c.closed_at %}
+                      <span class="text-[10px] text-gray-500 font-medium tracking-tight"> {{ c.closed_at }}</span>
+                    {% endif %}
+                    {% if c.solved_by %}
+                      <span class="text-[11px] text-emerald-700 font-semibold tracking-tight">Solved by: {{ c.solved_by }}</span>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </td>
+
+              {% if session.get('role') == 'admin' %}
+              <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
+                <a href="/update/{{ c.id }}/In Progress" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1 rounded font-medium">In Progress</a>
+                <button type="button" onclick="openSolveModal('{{ c.id }}')" class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded font-medium cursor-pointer">Solve</button>
+                <a href="/update/{{ c.id }}/Open" class="text-xs bg-cyan-100 hover:bg-cyan-200 text-cyan-800 px-2.5 py-1 rounded font-medium">Open</a>
+                <a href="/delete/{{ c.id }}" onclick="return confirm('क्या आप इस शिकायत को हटाना चाहते हैं?')" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded font-medium">Delete</a>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 1. Add Complaint Modal Popup ==================== -->
+  <div id="addModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4 pb-2 border-b">
+        <h3 class="text-base font-bold text-gray-800">Register new complaint</h3>
+        <button type="button" onclick="closeAddModal()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      
+      <form action="/add" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <div>
+  <label class="block text-xs font-semibold text-gray-700 mb-1">Name</label>
+  <input 
+    type="text" 
+    name="name" 
+    value="{{ session['user_name'] }}" 
+    readonly 
+    class="w-full border rounded-xl p-2.5 text-sm bg-gray-100 text-gray-600 cursor-not-allowed outline-none select-none"
+  >
+  <span class="text-[11px] text-gray-400 mt-0.5 block">Logged-in account name is permanently assigned.</span>
+</div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">विभाग / श्रेणी (Category)</label>
+          <select name="category" class="w-full border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option>Hostel & Room Maintenance</option>
+            <option>WiFi & Internet Issue</option>
+            <option>Electricity & Power</option>
+            <option>Drinking Water Supply</option>
+            <option>Classroom & Lab Facilities</option>
+            <option>Library Issues</option>
+            <option>Others</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">स्थान / कमरा नं. (Location / Room No.)</label>
+          <input type="text" name="location" required placeholder="जैसे: Mukherjee Bhawan, Room 102 या Lab" class="w-full border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <!-- 0/250 Live Counter -->
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs font-semibold text-gray-700">शिकायत का विवरण (Complaint Details)</label>
+            <span id="wordCountDisplay" class="text-xs text-gray-500 font-medium">0 / 250 शब्द</span>
+          </div>
+          <textarea 
+            id="complaintDescription" 
+            name="description" 
+            rows="3" 
+            oninput="checkWordLimit(this)" 
+            placeholder="अपनी शिकायत यहाँ लिखें (अधिकतम 250 शब्द)..." 
+            class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"></textarea>
+          <p id="wordWarning" class="text-xs text-red-500 hidden mt-1 font-medium">अधिकतम 250 शब्दों की सीमा पूरी हो चुकी है!</p>
+        </div>
+
+        <!-- Photo Upload -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">फ़ोटो संलग्न करें (वैकल्पिक / Optional)</label>
+          <div class="border-2 border-dashed border-gray-300 hover:border-blue-500 rounded-xl p-3 text-center cursor-pointer relative bg-gray-50 hover:bg-blue-50/40 transition">
+            <input 
+              type="file" 
+              id="complaintImage" 
+              name="image" 
+              accept="image/png, image/jpeg, image/jpg" 
+              onchange="previewImage(event)" 
+              class="hidden">
+            <label for="complaintImage" class="cursor-pointer flex flex-col items-center">
+              <svg class="w-7 h-7 text-gray-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              <span class="text-xs font-semibold text-blue-600">फ़ोटो चुनें या यहाँ ड्रैग करें</span>
+              <span class="text-[10px] text-gray-400 mt-0.5">JPG, PNG (अधिकतम 5 MB)</span>
+            </label>
+          </div>
+          
+          <div id="imagePreviewContainer" class="hidden mt-2 flex items-center gap-3 p-2 bg-white border border-gray-200 rounded-lg">
+            <img id="imagePreview" src="#" alt="Preview" class="w-10 h-10 object-cover rounded-md border">
+            <span id="fileName" class="text-xs text-gray-600 truncate max-w-[160px]"></span>
+            <button type="button" onclick="removeImage()" class="ml-auto text-xs text-red-500 hover:text-red-700 font-semibold">हटाएं</button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 border rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-medium">रद्द करें</button>
+          <button type="submit" class="px-5 py-2 bg-[#0d55cf] hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow transition">दर्ज करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. View Details Popup Modal ==================== -->
+  <div id="viewModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
+        <h3 class="text-base font-bold text-gray-800"> Complaint Details</h3>
+        <button onclick="closeModal()" type="button" class="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      
+      <div class="space-y-3 text-sm">
+        <div>
+          <span class="text-xs font-semibold text-gray-500 uppercase">Name:</span>
+          <p id="modalName" class="font-medium text-gray-800 mt-0.5"></p>
+        </div>
+        <div>
+          <span class="text-xs font-semibold text-gray-500 uppercase">Category:</span>
+          <p id="modalCategory" class="font-medium text-gray-800 mt-0.5"></p>
+        </div>
+        <div>
+          <span class="text-xs font-semibold text-gray-500 uppercase">Location:</span>
+          <p id="modalLocation" class="font-medium text-gray-800 mt-0.5"></p>
+        </div>
+        <div>
+          <span class="text-xs font-semibold text-gray-500 uppercase">Complaint Details:</span>
+          <div class="mt-1 p-3 bg-gray-50 rounded-xl border border-gray-200/70 text-gray-700 whitespace-pre-wrap text-xs leading-relaxed" id="modalDescription"></div>
+        </div>
+        
+        <div id="modalImageSection" class="hidden">
+          <span class="text-xs font-semibold text-gray-500 uppercase">Attached photo:</span>
+          <a id="modalImageLink" href="#" target="_blank" class="block mt-1">
+            <img id="modalImage" src="" alt="Complaint Evidence" class="w-full max-h-48 object-cover rounded-xl border border-gray-200 hover:opacity-90 transition">
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeModal()" type="button" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-xl transition">
+           Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. JavaScript Functions ==================== -->
+  <script>
+    // 1. Sidebar Tab Switching
+    function showSection(type) {
+      const reports = document.getElementById('reports-section');
+      const complaints = document.getElementById('complaints-section');
+
+      if (type === 'complaints') {
+        if (reports) reports.classList.add('hidden');
+        if (complaints) complaints.classList.remove('hidden');
+      } else if (type === 'reports') {
+        if (reports) reports.classList.remove('hidden');
+        if (complaints) complaints.classList.add('hidden');
+      } else {
+        if (reports) reports.classList.remove('hidden');
+        if (complaints) complaints.classList.remove('hidden');
+      }
+
+      const navIds = ['dashboard', 'complaints', 'reports'];
+      const targetId = (type === 'all' ? 'dashboard' : type);
+
+      navIds.forEach(id => {
+        const btn = document.getElementById('nav-' + id);
+        if (btn) {
+          if (id === targetId) {
+            btn.className = "w-full flex items-center space-x-3 bg-white text-[#0d55cf] px-4 py-3 rounded-xl font-semibold shadow-sm transition";
+          } else {
+            btn.className = "w-full flex items-center space-x-3 text-white/80 hover:bg-white/10 px-4 py-3 rounded-xl font-normal transition";
+          }
+        }
+      });
+    }
+
+    // 2. Real-time Search & Status Filter
+    function filterTable() {
+      const searchInput = document.getElementById('searchInput');
+      const statusFilter = document.getElementById('statusFilter');
+
+      const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
+      const statusVal = statusFilter ? statusFilter.value.toLowerCase().trim() : 'all';
+
+      const tbody = document.getElementById('complaintsTableBody');
+      if (!tbody) return;
+
+      const rows = tbody.querySelectorAll('tr');
+
+      rows.forEach(row => {
+        const rowText = row.innerText.toLowerCase();
+        const statusSpan = row.querySelector('.status-cell span');
+        const statusText = statusSpan ? statusSpan.innerText.toLowerCase().trim() : '';
+
+        const matchesSearch = (searchVal === '') || rowText.includes(searchVal);
+        let matchesStatus = (statusVal === 'all') || (statusText === statusVal);
+
+        if (matchesSearch && matchesStatus) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    // 3. Modals Control
+    function openAddModal() {
+      closeModal();
+      const addModal = document.getElementById('addModal');
+      if (addModal) {
+        addModal.classList.remove('hidden');
+        addModal.classList.add('flex');
+      }
+    }
+
+    function closeAddModal() {
+      const addModal = document.getElementById('addModal');
+      if (addModal) {
+        addModal.classList.remove('flex');
+        addModal.classList.add('hidden');
+      }
+    }
+
+    function showComplaintModal(event, btn) {
+      if (event) event.stopPropagation();
+      closeAddModal();
+
+      const name = btn.getAttribute("data-name");
+      const category = btn.getAttribute("data-category");
+      const location = btn.getAttribute("data-location");
+      const description = btn.getAttribute("data-description");
+      const image = btn.getAttribute("data-image");
+
+      document.getElementById("modalName").innerText = name || "-";
+      document.getElementById("modalCategory").innerText = category || "-";
+      document.getElementById("modalLocation").innerText = location || "-";
+      document.getElementById("modalDescription").innerText = description || "No description provided.";
+
+      const imgSection = document.getElementById("modalImageSection");
+      const modalImg = document.getElementById("modalImage");
+      const modalLink = document.getElementById("modalImageLink");
+
+      if (image && image.trim() !== "" && image !== "None" && image !== "null") {
+        modalImg.src = "/static/uploads/" + image;
+        modalLink.href = "/static/uploads/" + image;
+        imgSection.classList.remove("hidden");
+      } else {
+        imgSection.classList.add("hidden");
+      }
+
+      const viewModal = document.getElementById("viewModal");
+      if (viewModal) {
+        viewModal.classList.remove("hidden");
+        viewModal.classList.add("flex");
+      }
+    }
+
+    function closeModal() {
+      const viewModal = document.getElementById("viewModal");
+      if (viewModal) {
+        viewModal.classList.remove("flex");
+        viewModal.classList.add("hidden");
+      }
+    }
+
+    // 4. Live 0 to 250 Word Counter
+    function checkWordLimit(field) {
+      const maxWords = 250;
+      const countDisplay = document.getElementById("wordCountDisplay");
+      const warning = document.getElementById("wordWarning");
+
+      const text = field.value.trim();
+      const words = text === "" ? [] : text.split(/\s+/);
+      const currentWordCount = words.length;
+
+      if (currentWordCount > maxWords) {
+        field.value = words.slice(0, maxWords).join(" ");
+        if (countDisplay) {
+          countDisplay.innerText = `${maxWords} / ${maxWords} शब्द`;
+          countDisplay.classList.add("text-red-500");
+        }
+        if (warning) warning.classList.remove("hidden");
+      } else {
+        if (countDisplay) {
+          countDisplay.innerText = `${currentWordCount} / ${maxWords} शब्द`;
+          countDisplay.classList.remove("text-red-500");
+        }
+        if (warning) warning.classList.add("hidden");
+      }
+    }
+
+    // 5. Image Preview & Remove
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById("imagePreview").src = e.target.result;
+          document.getElementById("fileName").innerText = file.name;
+          document.getElementById("imagePreviewContainer").classList.remove("hidden");
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function removeImage() {
+      const fileInput = document.getElementById("complaintImage");
+      if (fileInput) fileInput.value = "";
+      const container = document.getElementById("imagePreviewContainer");
+      if (container) container.classList.add("hidden");
+    }
+  </script>
+  <!-- ==================== Solve Complaint Modal ==================== -->
+<div id="solveModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl border border-gray-100">
+    <div class="flex justify-between items-center pb-3 border-b border-gray-100 mb-4">
+      <h3 class="text-base font-bold text-gray-800">Mark Complaint as Solved</h3>
+      <button type="button" onclick="closeSolveModal()" class="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none">&times;</button>
+    </div>
+
+    <form action="/solve-complaint" method="POST" class="space-y-4">
+      <input type="hidden" name="complaint_id" id="solve_complaint_id">
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-700 mb-1">Solved By (किसने हल किया?)</label>
+        <input type="text" name="solved_by" required placeholder="जैसे: Ramesh (Electrician) / Admin" class="w-full border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none">
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeSolveModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-xl transition">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-xl shadow transition">
+          Confirm & Close
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openSolveModal(complaintId) {
+    document.getElementById("solve_complaint_id").value = complaintId;
+    const modal = document.getElementById("solveModal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function closeSolveModal() {
+    const modal = document.getElementById("solveModal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+</script>
+</body>
+</html>
